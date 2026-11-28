@@ -1,0 +1,106 @@
+{
+  "pre-trained (CSLS+mutual)": {
+    "run": "runs/20261123-2319-pretrained",
+    "theta": 0.17738055942058564,
+    "n_predictions": 3220,
+    "false_positives": 774,
+    "fp_categories": {
+      "sibling": 30,
+      "parent": 39,
+      "child": 14,
+      "ancestor/descendant (<=3 hops)": 4,
+      "unrelated": 46,
+      "source mapped in validation only": 49,
+      "source has no reference": 592
+    },
+    "fp_with_gold_high_label_overlap": 64,
+    "false_negatives": 896,
+    "fn_gold_rank": {
+      ">10": 298,
+      "2-5": 251,
+      "1 (abstained)": 268,
+      "6-10": 79
+    },
+    "fn_predicted_another_target": 142,
+    "fn_single_label_source": 281,
+    "fn_single_label_target": 218
+  },
+  "final (CSLS+mutual)": {
+    "run": "runs/20261123-2351-final",
+    "theta": 0.31178171520233156,
+    "n_predictions": 2780,
+    "false_positives": 340,
+    "fp_categories": {
+      "sibling": 17,
+      "parent": 29,
+      "child": 2,
+      "ancestor/descendant (<=3 hops)": 3,
+      "unrelated": 20,
+      "source mapped in validation only": 20,
+      "source has no reference": 249
+    },
+    "fp_with_gold_high_label_overlap": 33,
+    "false_negatives": 900,
+    "fn_gold_rank": {
+      ">10": 349,
+      "2-5": 196,
+      "1 (abstained)": 315,
+      "6-10": 40
+    },
+    "fn_predicted_another_target": 80,
+    "fn_single_label_source": 347,
+    "fn_single_label_target": 258
+  },
+  "E2 none (cosine+argmax)": {
+    "run": "runs/20261123-2319-syn",
+    "theta": 0.94,
+    "n_predictions": 2266,
+    "false_positives": 214,
+    "fp_categories": {
+      "sibling": 8,
+      "parent": 20,
+      "child": 3,
+      "ancestor/descendant (<=3 hops)": 0,
+      "unrelated": 19,
+      "source mapped in validation only": 21,
+      "source has no reference": 143
+    },
+    "fp_with_gold_high_label_overlap": 27,
+    "false_negatives": 1166,
+    "fn_gold_rank": {
+      ">10": 370,
+      "6-10": 54,
+      "1 (abstained)": 539,
+      "2-5": 203
+    },
+    "fn_predicted_another_target": 57,
+    "fn_single_label_source": 541,
+    "fn_single_label_target": 338
+  },
+  "E2 sibling_filtered (cosine+argmax)": {
+    "run": "runs/20261123-2337-neg_sibling_filtered",
+    "theta": 0.94,
+    "n_predictions": 2259,
+    "false_positives": 207,
+    "fp_categories": {
+      "sibling": 7,
+      "parent": 21,
+      "child": 3,
+      "ancestor/descendant (<=3 hops)": 0,
+      "unrelated": 21,
+      "source mapped in validation only": 21,
+      "source has no reference": 134
+    },
+    "fp_with_gold_high_label_overlap": 26,
+    "false_negatives": 1165,
+    "fn_gold_rank": {
+      ">10": 379,
+      "6-10": 51,
+      "1 (abstained)": 543,
+      "2-5": 192
+    },
+    "fn_predicted_another_target": 59,
+    "fn_single_label_source": 538,
+    "fn_single_label_target": 338
+  }
+}

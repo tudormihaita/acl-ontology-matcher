@@ -1,0 +1,20 @@
+{
+  "final_run": "runs/20261123-2351-final",
+  "umap_subtree": "http://www.orpha.net/ORDO/Orphanet_294955",
+  "umap": {
+    "pre-trained": {
+      "mean_gold_pair_cosine_distance": 0.28448542952537537,
+      "pairs": 40
+    },
+    "final": {
+      "mean_gold_pair_cosine_distance": 0.2463369071483612,
+      "pairs": 40
+    }
+  },
+  "figures": [
+    "results/figures/ablation_f1.png",
+    "results/figures/tau_sweep.png",
+    "results/figures/threshold_curve_final.png",
+    "results/figures/umap_subtree.png"
+  ]
+}

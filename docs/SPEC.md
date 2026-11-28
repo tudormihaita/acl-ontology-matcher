@@ -427,6 +427,11 @@ match:
 - `evaluate --config C --run RUN_DIR`: compute all metrics and append to `summary.csv`.
 - `run --config C`: mine → train → match → evaluate, end to end (or only match → evaluate for `string_match` and `train.enabled: false`).
 - `inspect --model PATH --source X.owl --target Y.owl --query "label"`: print the top-k target classes for a label (demo aid).
+- `summary [--names ...]`: compare runs from `summary.csv`; the winner is chosen on validation F1.
+- `analyze`: Phase 6. It reproduces the predictions of the saved runs (asserting the saved test F1) and writes:
+  - `error_analysis.json`, `error_examples.md`, `lexicon_examples.md`, `analysis_summary.json`;
+  - `results/figures/{ablation_f1,threshold_curve_final,tau_sweep,umap_subtree}.png`.
+  - The E0 vs final error categories use the same matching (CSLS + mutual), so training and matching effects are not mixed.
 
 ---
 
