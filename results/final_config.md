@@ -1,4 +1,4 @@
-# Final configuration (Phase 5)
+# Final configuration
 
 Task: Bio-ML OMIM → ORDO equivalence, unsupervised (no reference mappings used for training).
 Validation = Bio-ML `train.tsv` (1,116 refs, never trained on); test = Bio-ML `test.tsv` (2,605 refs)
@@ -55,7 +55,3 @@ Final: mean ± std over seeds 42, 43, 44. 95% CI: bootstrap (1,000 resamples) fo
 4. **Against string matching:** +0.16 F1 (0.567 → 0.726), from recall (0.415 → 0.636) at a moderate
    precision cost (0.891 → 0.845).
 
-## Not run (optional "should"/"could" items)
-
-E2b model-mined negatives, E3b batch size, E3c SupCon, E6 PubMedBERT. They can be added later
-without changing the core table.
