@@ -18,7 +18,7 @@ from contrastive_om.ontology import annotation_property_counts, load_from_config
 log = logging.getLogger("contrastive_om")
 
 
-# --------------------------------------------------------------------------- config
+# --- config ---
 
 
 def parse_overrides(items: list[str] | None) -> dict:
@@ -61,7 +61,7 @@ def _print_metrics(m: dict) -> None:
     print(f"  times: " + ", ".join(f"{k} {m[k]}" for k in ("train_s", "encode_s", "match_s") if k in m))
 
 
-# --------------------------------------------------------------------------- commands
+# --- commands ---
 
 
 def cmd_stats(args) -> None:
@@ -243,7 +243,7 @@ def cmd_analyze(args) -> None:
     print("figures:", *out["figures"], sep="\n  ")
 
 
-# --------------------------------------------------------------------------- entry point
+# --- entry point ---
 
 
 def main(argv: list[str] | None = None) -> None:

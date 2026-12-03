@@ -1,4 +1,4 @@
-# E1: positives = synonym pairs + internal-lexicon variants (SPEC §4.2.1).
+# E1: positives = synonym pairs + internal-lexicon variants.
 inherit: base.yaml
 name: syn_lex
 experiment: E1

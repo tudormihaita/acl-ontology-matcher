@@ -1,0 +1,80 @@
+\begin{frame}{Ontology Matching: Task and Idea}
+    \small
+    \blue{Find equivalent classes across two independently built ontologies, \textbf{without using any reference mappings} for training.}
+
+    \vspace{0.15cm}
+
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{Task: Bio-ML OMIM $\rightarrow$ ORDO}~\cite{he2022bioml}
+        \begin{itemize}
+            \footnotesize
+            \item OMIM: 9,648 diseases; ORDO: 9,275 rare diseases; 3,721 gold equivalences.
+            \item Same disease, different names:\\ \textit{cardiomyopathy, dilated, 1a} $\equiv$ \textit{dilated cardiomyopathy type 1A}
+            \item Near-identical names, different diseases:\\ \textit{alzheimer disease 2} $\neq$ \textit{alzheimer disease 3}
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \textbf{Starting point (RR1)}
+        \begin{itemize}
+            \footnotesize
+            \item \textbf{DeepAlignment}~\cite{kolyvakis2018deepalignment}: matches by \textbf{distance} in a vector space; unsupervised, but low precision.
+            \item \textbf{BERTMap}~\cite{he2022bertmap}: learns from \textbf{synonym pairs mined from the ontologies}, but its cross-encoder needs a candidate index, extension and repair.
+            \item Neither builds a \textbf{reusable entity embedding space}.
+        \end{itemize}
+    \end{columns}
+
+    \begin{block}{\textbf{Research question}}
+        Can a \textbf{bi-encoder} trained \textbf{contrastively} on pairs mined \emph{inside} each ontology give a space where \textbf{nearest-neighbor search alone} matches the ontologies, without candidate selection, extension or repair?
+    \end{block}
+\end{frame}
+
+\begin{frame}{Cross-encoder vs.\ Bi-encoder}
+    \footnotesize
+    \blue{BERTMap reads every \emph{pair} of names; a bi-encoder embeds every \emph{name} once and compares vectors.}
+
+    \vspace{0.2cm}
+
+    \centering
+    \begin{tikzpicture}[
+        inp/.style={draw=gray, rounded corners, fill=gray!8, font=\scriptsize, align=center, inner sep=3pt},
+        enc/.style={draw=structure, rounded corners, fill=structure!12, font=\scriptsize, align=center,
+                    minimum width=1.7cm, minimum height=0.65cm},
+        out/.style={draw=structure, rounded corners, fill=structure!30, font=\scriptsize, align=center, inner sep=3pt},
+        arr/.style={-Stealth, thick, structure},
+        title/.style={font=\small\bfseries}
+    ]
+        % cross-encoder (left)
+        \node[title] at (-3.1,1.45) {Cross-encoder (BERTMap)};
+        \node[inp] (pair) at (-3.1,0.75) {[CLS] \textit{name}$_1$ [SEP] \textit{name}$_2$};
+        \node[enc] (bert) at (-3.1,-0.25) {BERT};
+        \node[out] (prob) at (-3.1,-1.25) {$P(\text{synonym})$};
+        \draw[arr] (pair) -- (bert);
+        \draw[arr] (bert) -- (prob);
+        \node[font=\scriptsize, text width=4.6cm, align=center] at (-3.1,-2.1)
+            {one forward pass \textbf{per pair}: $n \times m$\\ $\Rightarrow$ needs a candidate index};
+
+        % bi-encoder (right)
+        \node[title] at (2.9,1.45) {Bi-encoder (this project)};
+        \node[inp] (n1) at (1.9,0.75) {\textit{name}$_1$};
+        \node[inp] (n2) at (3.9,0.75) {\textit{name}$_2$};
+        \node[enc] (e1) at (1.9,-0.25) {encoder};
+        \node[enc] (e2) at (3.9,-0.25) {encoder};
+        \node[out] (cos) at (2.9,-1.25) {$\cos(\mathbf{v}_1, \mathbf{v}_2)$};
+        \draw[arr] (n1) -- (e1);
+        \draw[arr] (n2) -- (e2);
+        \draw[arr] (e1) -- (cos);
+        \draw[arr] (e2) -- (cos);
+        \draw[dashed, gray] (e1) -- node[above, font=\tiny, gray] {shared weights} (e2);
+        \node[font=\scriptsize, text width=4.6cm, align=center] at (2.9,-2.1)
+            {one forward pass \textbf{per name}: $n + m$\\ $\Rightarrow$ matching = nearest-neighbor search};
+
+        \draw[gray!50] (-0.2,1.6) -- (-0.2,-2.5);
+    \end{tikzpicture}
+
+    \vspace{0.15cm}
+    \raggedright
+    \begin{block}{\textbf{Why it matters}}
+        All 37.7k names are embedded in $\approx$10\,s; all 9.6k $\times$ 9.3k class scores take $\approx$4\,s (a matrix product). The space is \textbf{reusable}: any two OWL files can be matched with the same model.
+    \end{block}
+\end{frame}

@@ -1,4 +1,4 @@
-"""Class representations (SPEC §4.4).
+"""Class representations.
 
 Every label of every class is embedded once (L2-normalized, so cosine = dot product). Labels are
 stored grouped by class, which lets ``match.py`` reduce label-pair scores to class scores with

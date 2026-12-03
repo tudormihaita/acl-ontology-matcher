@@ -1,4 +1,4 @@
-"""Batch construction for InfoNCE (SPEC §4.2.3).
+"""Batch construction for InfoNCE.
 
 In InfoNCE every anchor is scored against *all* positives and hard negatives of its batch, so a
 batch must not contain anything that is secretly a positive. Rules enforced here:

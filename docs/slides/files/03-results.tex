@@ -1,0 +1,163 @@
+\begin{frame}{Main Results}
+    \blue{Test split (2,605 mappings), $\theta$ chosen on validation; final model = mean $\pm$ std over 3 seeds.}
+
+    \vspace{0.25cm}
+
+    \centering
+    \scriptsize
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        Method & P & R & \textbf{F1} & Local MRR & Full R@1 \\
+        \midrule
+        Exact string match                  & 0.891 & 0.415 & 0.567 & 0.816 & 0.716 \\
+        MiniLM untrained, cosine + argmax   & 0.816 & 0.493 & 0.615 & 0.856 & 0.747 \\
+        MiniLM untrained, CSLS + mutual     & 0.688 & 0.656 & 0.672 & 0.869 & 0.759 \\
+        \rowcolor{structure!10}
+        \textbf{Contrastive (final)}, CSLS + mutual & \textbf{0.845} & \textbf{0.636} & \textbf{0.726} & \textbf{0.870} & \textbf{0.775} \\
+        & {\tiny $\pm$0.009} & {\tiny $\pm$0.016} & {\tiny $\pm$0.007} & {\tiny $\pm$0.000} & {\tiny $\pm$0.001} \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.3cm}
+
+    \begin{tikzpicture}[
+        tile/.style={rounded corners, text width=3.3cm, align=left, inner sep=4pt},
+        tgood/.style={draw=green!50!black, fill=green!50!black!8},
+        tstr/.style={draw=structure, fill=structure!8}
+    ]
+        \node[tile, tgood] (t1) at (0,0)
+            {{\large\bfseries 0.726} \scriptsize F1, vs.\ \textbf{0.567} for string matching};
+        \node[tile, tgood, right=0.2cm of t1] (t2)
+            {{\large\bfseries +0.16} \scriptsize precision from training (same matching)};
+        \node[tile, tstr, right=0.2cm of t2] (t3)
+            {{\large\bfseries $\approx$3 min} \scriptsize per training run, on a laptop GPU};
+    \end{tikzpicture}
+
+    \vspace{0.2cm}
+    \raggedright
+    \begin{alertblock}{\textbf{Takeaway}}
+        \small Training lifts F1 from 0.672 to 0.726 under the \textbf{same} matching, almost entirely through \textbf{precision} (0.688 $\rightarrow$ 0.845) at similar recall.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Ablations: One Setting at a Time}
+    \footnotesize
+    \blue{Each step's winner on \textbf{validation} F1 becomes the default for the next; E4--E5b change only the matching.}
+
+    \vspace{0.2cm}
+
+    \centering
+    \scriptsize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.3cm}c@{}}
+        \toprule
+        Step & Options (validation F1), \textbf{chosen} & Test F1 \\
+        \midrule
+        E1 positives      & \textbf{synonyms 0.631} $\cdot$ synonyms + lexicon 0.631 (tie) & 0.676 \\
+        E2 hard negatives & none 0.631 $\cdot$ sibling 0.626 $\cdot$ \textbf{filtered sibling 0.633} $\cdot$ parent/child 0.622 & 0.677 \\
+        E3a temperature   & $\tau$ 0.02: 0.625 $\cdot$ \textbf{0.05: 0.633} $\cdot$ 0.1: 0.623 & 0.677 \\
+        E4 class score    & \textbf{max over name pairs 0.633} $\cdot$ mean of names 0.427 & 0.678 \\
+        E5 matching rule  & cosine: argmax 0.633, mutual 0.662 $\cdot$ CSLS: argmax 0.650, \textbf{mutual 0.671} & 0.733 \\
+        E5b neighbors     & \textbf{none 0.671} $\cdot$ + parent similarity 0.665 $\rightarrow$ 0.639 & 0.733 \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.25cm}
+    \raggedright
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \begin{block}{\textbf{What mattered}}
+            \textbf{Contrastive training} and the \textbf{matching rule}: CSLS + mutual NN adds $\approx$\,+0.04 F1.
+        \end{block}
+
+        \column{0.5\textwidth}
+        \begin{alertblock}{\textbf{What did not}}
+            Lexicon, parent/child negatives, parent similarity, averaged names. Several gaps ($\approx$0.01) are within noise.
+        \end{alertblock}
+    \end{columns}
+
+    \vspace{0.1cm}
+    {\scriptsize \textit{Protocol in action:} $\tau = 0.02$ had the best \emph{test} F1 (0.685) but lost on validation, so it was not chosen.}
+\end{frame}
+
+\begin{frame}{What Training Changes}
+    \footnotesize
+    \blue{Training improves \textbf{calibration}, not ranking: true matches now score clearly above non-matches.}
+
+    \vspace{0.1cm}
+
+    \begin{figure}
+        \centering
+        \includegraphics[width=0.92\linewidth]{fig/umap_subtree.png}
+        \vspace{-0.2cm}
+        \caption{UMAP of an ORDO subtree (blue) and its gold OMIM matches (orange), before and after training; lines join gold pairs.}
+    \end{figure}
+
+    \vspace{-0.25cm}
+    \begin{columns}[T]
+        \column{0.33\textwidth}
+        \centering
+        {\large\bfseries 0.805 $\rightarrow$ 0.811}\\ \scriptsize full-retrieval MRR: ranking barely moves
+        \column{0.33\textwidth}
+        \centering
+        {\large\bfseries 774 $\rightarrow$ 340}\\ \scriptsize false positives, same misses (896 vs.\ 900)
+        \column{0.33\textwidth}
+        \centering
+        {\large\bfseries 0.547 $\rightarrow$ 0.457}\\ \scriptsize alignment: gold pairs move closer
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Where It Fails}
+    \footnotesize
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{340 false positives}
+        \begin{itemize}
+            \item \textbf{249 (73\%)}: OMIM class with \textbf{no reference mapping} at all, often correct:\\
+                  \textit{nanophthalmos} $\rightarrow$ \textit{nanophthalmos / nanophthalmia}\\
+                  $\Rightarrow$ precision is a \textbf{lower bound}.
+            \item \textbf{Granularity}: predicting the \textbf{parent} (29) or a \textbf{sibling} (17):\\
+                  \textit{lissencephaly 1} $\rightarrow$ \textit{classic lissencephaly}\\
+                  (gold: \textit{lissencephaly due to LIS1 mutation})
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \textbf{900 false negatives}
+        \begin{itemize}
+            \item \textbf{315 near misses}: correct class ranked first, but below $\theta$ or not mutual.
+            \item \textbf{349 name gaps}: correct class beyond rank 10:\\
+                  \textit{bone marrow failure syndrome 2} vs.\\ \textit{pancytopenia-developmental delay syndrome}
+        \end{itemize}
+    \end{columns}
+
+    \vspace{0.3cm}
+    \begin{block}{\textbf{Key point}}
+        The remaining errors are \textbf{structural} (parent / sibling confusion): exactly what BERTMap's extension and logic repair address, and what this study left out on purpose.
+    \end{block}
+\end{frame}
+
+\section{Conclusions}
+
+\begin{frame}{Conclusions}
+    \small
+    \begin{itemize}
+        \item \textbf{Yes:} a bi-encoder trained only on pairs mined inside each ontology gives a \textbf{reusable space} where nearest-neighbor search matches OMIM and ORDO: \textbf{F1 0.726} vs.\ 0.567 for string matching, with no candidate index, extension or repair.
+        \item Its gain is \textbf{precision and calibration}, not ranking; the \textbf{matching rule} contributes almost as much as the training.
+        \item The remaining errors are \textbf{structural}, which supports the RR1 conclusion: \emph{learned similarity finds the candidates, the ontology's structure and logic keep them correct} (neuro-symbolic).
+    \end{itemize}
+
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \begin{block}{\textbf{Next steps}}
+            \footnotesize
+            Consistency filter / repair $\cdot$ mapping extension $\cdot$ self-training on confident matches $\cdot$ biomedical encoder $\cdot$ second dataset
+        \end{block}
+
+        \column{0.5\textwidth}
+        \begin{alertblock}{\textbf{Limitations}}
+            \footnotesize
+            One task $\cdot$ several ablation gaps within noise $\cdot$ incomplete references
+        \end{alertblock}
+    \end{columns}
+\end{frame}

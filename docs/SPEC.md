@@ -500,11 +500,10 @@ Each phase ends with its acceptance checks passing. The user commits each phase 
   - all figures, error examples and lexicon examples;
   - each with a short markdown interpretation.
 - `README.md`: the problem, the method (with a pipeline diagram in ASCII or mermaid), setup, the data download, how to reproduce each experiment, CLI demo commands and the results summary.
-- `results/slides_material.md`: the bullet points, tables and figure paths for the RR2 presentation (about 10 minutes, about 5 content slides).
 - ✅ A fresh clone can follow the README to reproduce the smoke run, and the notebook runs top to bottom.
 
 **Phase 8: presentation (≈1.5h)**
-- Build the RR2 presentation from `results/slides_material.md` in `presentation/`. The format (e.g. LaTeX/Beamer or a short LaTeX report) is decided with the user at the start of this phase.
+- Build the RR2 presentation from `results/slides_material.md` in `slides/`. The format (e.g. LaTeX/Beamer or a short LaTeX report) is decided with the user at the start of this phase.
 - ✅ The presentation compiles/opens and covers the problem, method, main results, ablations and error analysis in about 5 content slides.
 
 ---

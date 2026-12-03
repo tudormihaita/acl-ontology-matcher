@@ -1,4 +1,4 @@
-"""Contrastive (InfoNCE) training of a sentence-transformers bi-encoder (SPEC §4.3).
+"""Contrastive (InfoNCE) training of a sentence-transformers bi-encoder.
 
 A small explicit training loop is used instead of the high-level Trainer, so the pre-built
 batches of ``batching.py`` (class-unique, per-ontology, ...) are consumed exactly as built.
