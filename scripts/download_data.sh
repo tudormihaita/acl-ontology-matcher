@@ -28,7 +28,7 @@ if ! curl -fL --retry 3 -o "${ZIP}" "${URL}"; then
   exit 1
 fi
 
-# Extract into a fresh directory; the archive may or may not have a top-level folder.
+# Extract into a fresh directory; the archive may or may not have a top-level folder
 TMP="$(mktemp -d "${DEST}/extract.XXXXXX")"
 unzip -q "${ZIP}" -d "${TMP}"
 if [ -d "${TMP}/${TASK}" ]; then

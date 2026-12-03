@@ -1,4 +1,4 @@
-"""Phase 6 analysis (SPEC §7): error categories, examples, lexicon examples, UMAP and plots.
+"""Analysis: error categories, examples, lexicon examples, UMAP and plots.
 
 Everything is recomputed from saved runs (models and cached label embeddings); no training.
 Predictions are reproduced with the run's matching settings and the θ chosen on validation.
@@ -28,12 +28,12 @@ log = logging.getLogger(__name__)
 FINAL_MATCH = {"class_repr": "max", "scoring": "csls", "selection": "mutual", "neighbor_lambda": 0.0}
 CHAIN_MATCH = {"class_repr": "max", "scoring": "cosine", "selection": "argmax", "neighbor_lambda": 0.0}
 
-# Reference palette (dataviz skill, light mode), categorical slots in fixed order + chrome.
+# Reference palette (dataviz skill, light mode), categorical slots in fixed order + chrome
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 
 
-# --------------------------------------------------------------------------- loading runs
+# --- loading runs ---
 
 
 def latest_run(summary_csv: str | Path, name: str, seed: int | None = None) -> Path:
@@ -85,7 +85,7 @@ class RunPredictions:
         return float(self.scores[self.src_index[s], self.tgt_index[t]])
 
 
-# --------------------------------------------------------------------------- error categories
+# --- error categories ---
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -176,7 +176,7 @@ def error_analysis(run: RunPredictions, onts: dict, test: list, val: list) -> di
     }
 
 
-# --------------------------------------------------------------------------- markdown
+# --- markdown ---
 
 
 def _lab(ont: Ontology, iri: str, n: int = 2) -> str:
@@ -239,7 +239,7 @@ def categories_md(analyses: dict[str, dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-# --------------------------------------------------------------------------- lexicon examples
+# --- lexicon examples ---
 
 
 def lexicon_examples_md(cfg_lex_run, onts: dict, syn: RunPredictions, syn_lex: RunPredictions, test: list,
@@ -305,7 +305,7 @@ def lexicon_examples_md(cfg_lex_run, onts: dict, syn: RunPredictions, syn_lex: R
     return "\n".join(lines)
 
 
-# --------------------------------------------------------------------------- figures
+# --- figures ---
 
 
 def _style(ax, grid_axis="y"):
@@ -451,7 +451,7 @@ def plot_umap(runs: dict[str, RunPredictions], onts: dict, pairs: list, parent: 
     return stats
 
 
-# --------------------------------------------------------------------------- driver
+# --- main ---
 
 
 def run_analysis(results_dir: str | Path = "results") -> dict:

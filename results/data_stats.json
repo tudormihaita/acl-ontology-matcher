@@ -91,11 +91,11 @@
       "http://www.ebi.ac.uk/efo/alternative_term": {
         "literal": 12308
       },
-      "http://www.w3.org/2000/01/rdf-schema#label": {
-        "literal": 9275
-      },
       "http://www.w3.org/1999/02/22-rdf-syntax-ns#type": {
         "iri": 9275
+      },
+      "http://www.w3.org/2000/01/rdf-schema#label": {
+        "literal": 9275
       },
       "http://www.w3.org/2004/02/skos/core#notation": {
         "literal": 9094

@@ -2,7 +2,7 @@
 
 Only *literal* values of the configured label/definition properties are read.
 Cross-reference properties (``hasDbXref``, ``seeAlso``, ``closeMatch``, ...) are
-never read, so no mapping information can leak into labels (SPEC §3.3, rule 4).
+never read, so no mapping information can leak into labels.
 """
 
 from __future__ import annotations
@@ -332,7 +332,7 @@ def restrict(ont: Ontology, keep: set[str]) -> Ontology:
     return Ontology(ont.name, classes, max_parent_fanout=ont.max_parent_fanout)
 
 
-# --------------------------------------------------------------------------- stats
+# --- stats ---
 
 
 def annotation_property_counts(path: str | Path, graph: rdflib.Graph | None = None) -> dict[str, dict]:
@@ -346,7 +346,7 @@ def annotation_property_counts(path: str | Path, graph: rdflib.Graph | None = No
         if s in classes:
             kind = "literal" if isinstance(o, Literal) else "iri" if isinstance(o, URIRef) else "bnode"
             counts.setdefault(str(p), Counter())[kind] += 1
-    return {p: dict(c) for p, c in sorted(counts.items(), key=lambda kv: -sum(kv[1].values()))}
+    return {p: dict(sorted(c.items())) for p, c in sorted(counts.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))}
 
 
 def xref_counts(graph: rdflib.Graph) -> dict[str, dict[str, int]]:
@@ -362,7 +362,7 @@ def xref_counts(graph: rdflib.Graph) -> dict[str, dict[str, int]]:
             else:
                 ns = "free-text literal"
             out.setdefault(p, Counter())[ns] += 1
-    return {p: dict(c) for p, c in out.items()}
+    return {p: dict(sorted(c.items())) for p, c in sorted(out.items())}
 
 
 def ontology_stats(ont: Ontology) -> dict:

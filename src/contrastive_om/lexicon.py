@@ -1,4 +1,4 @@
-"""Internal lexicon (SPEC §4.2.1): label variants mined from an ontology's own content.
+"""Internal lexicon: label variants mined from an ontology's own content.
 
 Three mechanisms produce *variants* of a class's labels, which become extra positive pairs:
 
@@ -29,7 +29,7 @@ from contrastive_om.ontology import Ontology, apply_label_fixes, normalize_label
 
 log = logging.getLogger(__name__)
 
-# --------------------------------------------------------------------------- tokens
+#  --- tokens ---
 
 _TOKEN = re.compile(r"[^\s,;()]+|[,;()]")
 
@@ -51,7 +51,8 @@ def _is_word(token: str) -> bool:
     return token not in {",", ";", "(", ")"}
 
 
-# --------------------------------------------------------------------------- (a) abbreviations
+
+# --- (a) abbreviations ---
 
 
 def _valid_short_form(sf: str) -> bool:
@@ -106,7 +107,7 @@ def extract_abbreviations(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
-# --------------------------------------------------------------------------- (b) rewrite rules
+# --- (b) rewrite rules ---
 
 
 @dataclass(frozen=True)
@@ -175,7 +176,7 @@ def apply_rule(rule: Rule, label: str) -> list[str]:
     return out
 
 
-# --------------------------------------------------------------------------- (c) normalization table
+# --- (c) normalization table ---
 
 _ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10"}
 _ARABIC = {v: k for k, v in _ROMAN.items()}
@@ -254,7 +255,7 @@ def table_variants(label: str, comma_inversion_on: bool = False) -> list[str]:
     return out
 
 
-# --------------------------------------------------------------------------- lexicon
+# --- lexicon ---
 
 
 @dataclass

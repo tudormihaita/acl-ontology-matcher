@@ -1,0 +1,245 @@
+\documentclass[a4paper, 11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{combelow}
+\usepackage[unicode]{hyperref}
+\hypersetup{
+  colorlinks=false,          % boxes instead of colored text
+  pdfborder={0 0 1},         % box thickness (0 0 1 = thin box)
+  citebordercolor=green,     % green boxes for citations
+  linkbordercolor=red,       % boxes for \ref, \eqref, etc.
+  urlbordercolor=blue
+}
+\usepackage{float}
+\usepackage{indentfirst}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{tikz}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+% Figures: a local figures/ folder (e.g. when uploading to Overleaf), else the repository's results/figures/
+\graphicspath{{figures/}{../../results/figures/}}
+\captionsetup{font=small}
+
+\linespread{1}
+\geometry{a4paper,top=3cm,left=3cm,right=2.5cm,bottom=2cm}
+
+\title{
+    {\huge \textbf{Applied Computational Linguistics}} \\[1.5ex]
+    {\Large \textbf{From Pairs to a Shared Space: \\ Contrastive Bi-encoders for Unsupervised Ontology Matching}}
+}
+
+\author{\textbf{Author:} Tudor-Octavian Mih\u{a}i\c{t}\u{a}\\ \textbf{Group:} ICA 246-2}
+
+\begin{document}
+
+\maketitle
+
+
+\begin{abstract}
+Building on DeepAlignment and BERTMap, studied in the first report, we train a small
+\textbf{bi-encoder} with a \textbf{contrastive (InfoNCE)} objective on synonym and sibling pairs mined
+\emph{inside} each ontology, without any reference mapping, and match two ontologies by
+\textbf{nearest-neighbor search} in the shared embedding space. On the Bio-ML OMIM$\rightarrow$ORDO task
+the final model reaches a test F1 of \textbf{0.726\,$\pm$\,0.007} (three seeds), against 0.567 for exact
+string matching and 0.672 for the same encoder without training. Training mainly improves precision,
+not ranking; the matching rule (CSLS with mutual nearest neighbors) contributes almost as much; most
+remaining errors confuse a disease with its parent or sibling.
+\end{abstract}
+
+% ------------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+
+\textbf{Ontology matching} (OM) finds correspondences between the entities of independently built
+ontologies~\cite{euzenat2013om}, here \emph{equivalences} between classes of two disease ontologies:
+\textbf{OMIM} (9,648 classes) and \textbf{ORDO}, the Orphanet rare-disease ontology (9,275 classes). The
+same disease can be \emph{``cardiomyopathy, dilated, 1a''} in one and \emph{``dilated cardiomyopathy
+type 1A''} in the other, while near-identical names such as \emph{``alzheimer disease 2''} and
+\emph{``alzheimer disease 3''} are different diseases.
+
+The first report analyzed two learning-based matchers. \textbf{DeepAlignment}~\cite{kolyvakis2018deepalignment}
+refines word vectors with synonyms and antonyms and matches entities by distance, without supervision
+but with low precision. \textbf{BERTMap}~\cite{he2022bertmap} mines synonym and non-synonym pairs from
+the ontologies and fine-tunes BERT as a \emph{cross-encoder}; since it must score every candidate pair,
+it needs a candidate index, rule-based extension and logical repair. Neither builds a reusable
+embedding space. We keep BERTMap's self-mined pairs, train a \textbf{bi-encoder} contrastively, and
+match by distance as DeepAlignment does. \emph{Research question: how far does nearest-neighbor search
+in such a space get, without candidate selection, extension or repair?} Contributions: (1) an
+unsupervised pipeline that learns only from each ontology's content, with tests guarding against
+leakage; (2) a sequence of ablations with every choice made on a validation split; (3) an error
+analysis of what training changes, and a tool that matches any two OWL files.
+
+% ------------------------------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, text width=1.9cm,
+                minimum height=1.05cm, fill=gray!6},
+    arr/.style={-{Stealth[length=4pt]}, thick},
+    node distance=0.3cm]
+  \node[box] (parse) {OWL $\rightarrow$ labels,\\ synonyms,\\ hierarchy};
+  \node[box, right=of parse] (mine) {mine pairs\\ per ontology\\ (no mappings)};
+  \node[box, right=of mine] (batch) {safe batches\\ (no hidden\\ positives)};
+  \node[box, right=of batch] (train) {InfoNCE\\ training of a\\ bi-encoder};
+  \node[box, right=of train] (score) {embed labels;\\ max cosine\\ + CSLS};
+  \node[box, right=of score] (select) {mutual NN\\ + $\theta$ chosen\\ on validation};
+  \foreach \a/\b in {parse/mine, mine/batch, batch/train, train/score, score/select}
+    \draw[arr] (\a) -- (\b);
+\end{tikzpicture}
+\caption{Pipeline. Training sees only pairs mined inside each ontology; matching is nearest-neighbor
+search in the learned space.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Data and protocol.} We use the OMIM$\rightarrow$ORDO equivalence task of
+Bio-ML~\cite{he2022bioml} (3,721 reference mappings). Its 30\% \emph{train} file (1,116 mappings) serves
+as \textbf{validation} and is never used for training; the official 70\% \textbf{test} split (2,605
+mappings, each with 100 negative candidates) is only reported. The threshold $\theta$ and every
+experiment's winner are chosen on validation F1. From inspecting the data, ORDO's synonyms and its
+\texttt{part\_of} hierarchy are read, OMIM's \texttt{skos:exactMatch} strings are not (possible
+leakage), and a Bio-ML artifact in OMIM (``iia'' for ``type'' in 956 labels) is repaired.
+
+\paragraph{Training pairs and batches.} A \emph{positive} is two names of the same class
+(\emph{``prune belly syndrome''} $\leftrightarrow$ \emph{``pbs''}); a \emph{hard negative} is a name of a
+sibling class, \emph{filtered} out when the pre-trained encoder finds it nearly identical to the anchor
+(cosine $>0.85$), as it may be a duplicate. Pairs come from each ontology separately. InfoNCE~\cite{oord2018infonce}
+trains each anchor $a_i$ to pick its positive $p_i$ among all positives and hard negatives $C$ of the batch:
+\begin{equation}
+  \mathcal{L}_i = -\log \frac{\exp(\cos(a_i, p_i)/\tau)}{\sum_{c \in C} \exp(\cos(a_i, c)/\tau)}.
+\end{equation}
+Every other item thus acts as a negative, so batches must hide no positives: one row per class, one
+ontology per batch, no hard negative from another anchor's class, no repeated text (all checked by unit
+tests). The encoder is \texttt{all-MiniLM-L6-v2}~\cite{wang2020minilm,reimers2019sbert} (22M parameters),
+trained for one epoch with $\tau=0.05$ and batch size 128: about 160\,s on an Apple M4. As an ablation,
+an \emph{internal lexicon} adds name variants: abbreviations (Schwartz--Hearst~\cite{schwartz2003abbrev}),
+rewrite rules mined from synonym pairs (\emph{familial} $\leftrightarrow$ \emph{hereditary}), numerals,
+spelling and comma inversion.
+
+\paragraph{Matching.} Each of the 37.7k labels is embedded once (about 10\,s). A class pair scores the
+highest cosine over its label pairs; \textbf{CSLS}~\cite{conneau2018csls} subtracts each side's mean
+similarity to its 10 nearest neighbors, penalizing ``hub'' classes close to everything. A pair $(s,t)$
+is kept if $s$ and $t$ are each other's best match (\textbf{mutual nearest neighbors}) and its score is
+at least $\theta$.
+
+% ------------------------------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:main} compares the final model with string matching and with the encoder before
+training, shown with both matching rules so that the training effect is read under identical matching.
+Local MRR ranks the gold target among its 100 official candidates; full R@1 among all 8,838 ORDO classes.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Test results (2,605 mappings). Final: mean $\pm$ std over three seeds; bootstrap 95\% CI of
+F1 for seed 42: 0.720--0.748.}
+\label{tab:main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Precision & Recall & F1 & Local MRR & Full R@1 \\
+\midrule
+Exact string match                    & 0.891 & 0.415 & 0.567 & 0.816 & 0.716 \\
+Pre-trained MiniLM, cosine + argmax   & 0.816 & 0.493 & 0.615 & 0.856 & 0.747 \\
+Pre-trained MiniLM, CSLS + mutual     & 0.688 & 0.656 & 0.672 & 0.869 & 0.759 \\
+\textbf{Contrastive (final)}, CSLS + mutual & \textbf{0.845} & \textbf{0.636} & \textbf{0.726} & \textbf{0.870} & \textbf{0.775} \\
+                                      & $\pm$0.009 & $\pm$0.016 & $\pm$0.007 & $\pm$0.000 & $\pm$0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Decision chain: validation F1 of each option (chosen in bold); each winner becomes the default
+of the next step. E4--E5b change only the matching. Last column: test F1 of the chosen setting.}
+\label{tab:chain}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.2cm}c@{}}
+\toprule
+Step & Options (validation F1) & Test F1 \\
+\midrule
+E1 positives      & \textbf{synonyms 0.631}; synonyms + lexicon 0.631 (tie, broken by MRR) & 0.676 \\
+E2 hard negatives & none 0.631; sibling 0.626; \textbf{filtered sibling 0.633}; parent/child 0.622 & 0.677 \\
+E3a temperature   & $\tau{=}0.02$: 0.625; \textbf{$\tau{=}0.05$: 0.633}; $\tau{=}0.1$: 0.623 & 0.677 \\
+E4 class score    & \textbf{max over label pairs 0.633}; mean of label vectors 0.427 & 0.678 \\
+E5 matching rule  & cosine: argmax 0.633, mutual 0.662, stable marriage 0.660; CSLS: argmax 0.650,
+                    \textbf{mutual 0.671}, stable marriage 0.669 & 0.733 \\
+E5b neighbors     & \textbf{$\lambda{=}0$: 0.671}; adding parent similarity, $\lambda{=}0.1$--$0.3$: 0.665--0.639 & 0.733 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Training} raises test F1 from 0.672 to 0.726 under the same matching, almost entirely through
+precision (0.688 $\rightarrow$ 0.845). The \textbf{matching rule} matters as much: CSLS with mutual
+nearest neighbors adds about 0.04 F1 (Table~\ref{tab:chain}, E5), echoing DeepAlignment's lesson that
+distances alone are not alignments. The internal lexicon, parent/child negatives, neighbor re-scoring
+and averaged class vectors \textbf{did not help}; the lexicon also lost a second, pre-declared check on
+the final configuration (0.6685 vs 0.6709). Several steps differ by about 0.01, within the confidence
+intervals. The protocol mattered once: $\tau=0.02$ had the best \emph{test} F1 (0.685) but lower
+validation F1, so it was not chosen.
+
+% ------------------------------------------------------------------------------------------------
+\section{Analysis}
+\label{sec:analysis}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{umap_subtree.png}
+\caption{UMAP of the ORDO subtree \emph{``syndrome with limb reduction defects''} (blue) and its gold
+OMIM matches (orange), before and after training; lines join gold pairs.}
+\label{fig:umap}
+\end{figure}
+
+\paragraph{What training changes.} Ranking barely moves (full-retrieval MRR 0.805 $\rightarrow$ 0.811):
+the pre-trained encoder already ranks the correct class first for about three OMIM classes in four.
+Training changes \emph{calibration}: true matches now score clearly above non-matches, so one threshold
+separates them, and false positives fall from 774 to 340 at the same number of false negatives (896 vs
+900). Gold pairs also move closer (alignment~\cite{wang2020alignuniform} 0.547 $\rightarrow$ 0.457;
+Figure~\ref{fig:umap}).
+
+\paragraph{Where it fails.} \textbf{73\% of the final false positives (249 of 340) come from OMIM
+classes with no reference mapping at all}, and several are correct (\emph{``nanophthalmos''}
+$\rightarrow$ \emph{``nanophthalmos / nanophthalmia''}), so the reported precision is a lower bound. The
+other errors are mostly \textbf{granularity confusions}, predicting the parent (29) or a sibling (17) of
+the correct class: \emph{``lissencephaly 1''} $\rightarrow$ \emph{``classic lissencephaly''} instead of
+\emph{``lissencephaly due to LIS1 mutation''}. Of the 900 misses, 315 are near misses (correct class
+ranked first, but below $\theta$ or not mutual) and 349 are name gaps beyond rank 10. The lexicon,
+finally, gives positives to 46\% of OMIM's single-name classes but lowers the cosine of near-exact
+matches (0.949 $\rightarrow$ 0.929 on the pairs it loses), just below the threshold.
+
+% ------------------------------------------------------------------------------------------------
+\section{Conclusions}
+\label{sec:conclusions}
+
+A bi-encoder trained contrastively on pairs mined only from each ontology yields a reusable space in
+which nearest-neighbor search matches OMIM and ORDO with F1 0.726 (string matching: 0.567), without
+candidate selection, extension or repair, in minutes on a laptop. Its gain lies in \textbf{precision
+and calibration} rather than ranking, and the matching rule contributes as much as the training. The
+remaining errors are structural, supporting the first report's conclusion that learned similarity finds
+candidates while structure and logic keep them correct. Next steps: a consistency filter or repair,
+mapping extension, self-training on confident matches, a biomedical encoder and a second dataset.
+\textbf{Limitations:} one task, several differences within noise, incomplete references; UMLS-trained
+encoders such as SapBERT~\cite{liu2021sapbert} were excluded on purpose, since they would leak the
+mappings being evaluated.
+
+\bibliographystyle{alpha}
+\bibliography{biblio}
+
+\end{document}

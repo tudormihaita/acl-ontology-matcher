@@ -1,0 +1,55 @@
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[11pt]{beamer}
+\usepackage[font=scriptsize]{caption}
+
+\input{config.tex}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\title[Contrastive Ontology Matching]{From Pairs to a Shared Space: Contrastive Bi-encoders for Unsupervised Ontology Matching}
+
+\author[Tudor-Octavian Mihaita]{
+	\textbf{Tudor-Octavian Mihaita} \\
+	Applied Computational Intelligence, Babe\c{s}-Bolyai University \\
+	Cluj-Napoca, Romania \\
+	\textit{tudor.octavian.mihaita@stud.ubbcluj.ro}
+}
+
+\begin{document}
+
+\input{files/pre-slides.tex}
+
+\section{Introduction}
+\input{files/01-introduction}
+
+\section{Method}
+\input{files/02-method}
+
+\section{Results and Analysis}
+\input{files/03-results}
+
+\begin{frame}
+    \begin{center}
+    	\begin{center}
+            {\Huge{Thank you!}}\\
+            \vspace{1cm}
+            {\Huge{Questions?}}\\
+    	\end{center}
+	\end{center}
+\end{frame}
+
+\begin{frame}[allowframebreaks]
+	\frametitle{Bibliography}
+	\scriptsize
+	\bibliographystyle{alpha}
+	\bibliography{ref}
+\end{frame}
+
+\appendix
+\input{files/04-appendix}
+
+\end{document}

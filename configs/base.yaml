@@ -17,7 +17,7 @@ task:
     - {pattern: '\biia\b', replace: type, count: 1}
 ontology:
   # Label order = priority. efo:alternative_term is ORDO's synonym property.
-  # OMIM skos:exactMatch literals are deliberately NOT read (unclear provenance, SPEC §3.3).
+  # OMIM skos:exactMatch literals are deliberately NOT read (unclear provenance).
   label_properties: [rdfs:label, skos:prefLabel, skos:altLabel, oboInOwl:hasExactSynonym, efo:alternative_term]
   definition_properties: [obo:IAO_0000115, skos:definition, efo:definition]
   # "part_of some X" superclasses are parent edges (ORDO's clinical classification).
@@ -57,7 +57,7 @@ match:
   neighbor_lambda: 0.0
   selection: argmax         # argmax | mutual | stable_marriage
   top_k: 10
-  threshold_grid: [0.30, 1.00, 0.01]   # cosine; csls uses the percentile grid (SPEC §5.2)
+  threshold_grid: [0.30, 1.00, 0.01]   # cosine; csls uses the percentile grid
 output:
   runs_dir: runs
   results_dir: results

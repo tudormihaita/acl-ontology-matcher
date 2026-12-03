@@ -1,4 +1,4 @@
-"""Matching from the embedding space (SPEC §4.5) and the string-match baseline (SPEC §4.6).
+"""Matching from the embedding space and the string-match baseline.
 
 Pipeline: class-pair scores (``max`` over label pairs, or ``mean`` class vectors), optional CSLS,
 top-k candidates per source, optional neighbor-aware re-scoring of those candidates, selection
@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 NEG_INF = np.float32(-np.inf)
 
 
-# --------------------------------------------------------------------------- scores
+#  --- scores ---
 
 
 def class_scores(src: ClassEmbeddings, tgt: ClassEmbeddings, class_repr: str = "max", chunk: int = 512) -> np.ndarray:
@@ -88,7 +88,7 @@ def topk(scores: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
     return np.take_along_axis(idx, order, axis=1), np.take_along_axis(vals, order, axis=1)
 
 
-# --------------------------------------------------------------------------- neighbor re-scoring
+# --- neighbor re-scoring ---
 
 
 def neighbor_rescore(
@@ -125,7 +125,7 @@ def neighbor_rescore(
     return np.take_along_axis(idx, order, axis=1), np.take_along_axis(new, order, axis=1)
 
 
-# --------------------------------------------------------------------------- selection
+# --- selection ---
 
 
 def select_argmax(idx: np.ndarray, vals: np.ndarray) -> dict[tuple[int, int], float]:
@@ -183,7 +183,7 @@ def select_stable_marriage(idx: np.ndarray, vals: np.ndarray) -> dict[tuple[int,
 SELECTIONS = {"argmax": select_argmax, "mutual": select_mutual, "stable_marriage": select_stable_marriage}
 
 
-# --------------------------------------------------------------------------- string-match baseline
+# --- string-match baseline ---
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -242,7 +242,7 @@ def string_match(src_labels: dict[str, list[str]], tgt_labels: dict[str, list[st
     return out
 
 
-# --------------------------------------------------------------------------- high level
+#  --- high level ---
 
 
 @dataclass

@@ -1,4 +1,4 @@
-"""Run-level orchestration: load the task, mine, train, match and evaluate (SPEC §5).
+"""Run-level orchestration: load the task, mine, train, match and evaluate.
 
 ``evaluate_run`` scores one configuration on the task:
 1. class scores -> selection -> candidate mappings (before θ);
@@ -26,7 +26,7 @@ from contrastive_om.represent import ClassEmbeddings, embed_ontology
 log = logging.getLogger(__name__)
 
 
-# --------------------------------------------------------------------------- task loading
+# --- task loading ---
 
 
 def load_task_ontologies(cfg) -> dict[str, Ontology]:
@@ -103,7 +103,7 @@ def run(cfg) -> tuple[Path, dict]:
     return run_dir, evaluate_run(cfg, run_dir, model=model, ontologies=onts)
 
 
-# --------------------------------------------------------------------------- helpers
+# --- helpers ---
 
 
 def _parent_indices(ont: Ontology, emb: ClassEmbeddings) -> list[list[int]]:

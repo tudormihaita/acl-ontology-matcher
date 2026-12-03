@@ -1,4 +1,4 @@
-"""Inference-only ablations on one trained run (SPEC §6: E4, E5, E5b).
+"""Inference-only ablations on one trained run.
 
 Each stage varies one matching setting; its winner on VALIDATION F1 (ties: validation
 full-retrieval MRR) is carried into the next stage:

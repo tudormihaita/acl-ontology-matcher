@@ -1,6 +1,6 @@
 """Evaluation: global matching, ranking, threshold selection, embedding-space metrics, bootstrap.
 
-Conventions (SPEC §5):
+Conventions:
 - **Null references.** When scoring on one split, predictions that are *exactly* a mapping of
   the other split are removed before computing P/R/F1 (DeepOnto / Bio-ML convention). The
   reference set itself is the evaluated split only.
@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 Pair = tuple[str, str]
 
 
-# --------------------------------------------------------------------------- I/O
+# --- I/O ---
 
 
 def read_mappings(path: str | Path) -> list[Pair]:
@@ -71,7 +71,8 @@ def read_candidates(path: str | Path) -> list[CandidateRow]:
     return rows
 
 
-# --------------------------------------------------------------------------- global matching
+
+# --- global matching ---
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ def apply_threshold(scored: dict[Pair, float], theta: float) -> dict[Pair, float
     return {pair: s for pair, s in scored.items() if s >= theta - 1e-12}
 
 
-# --------------------------------------------------------------------------- ranking
+#  --- ranking ---
 
 
 def rank_of_gold(gold_score: float, other_scores: Iterable[float]) -> int:
@@ -221,7 +222,7 @@ def uniformity(z: np.ndarray, t: float = 2.0) -> float:
     return float(m + np.log(np.mean(np.exp(vals - m))))  # stable log-mean-exp
 
 
-# --------------------------------------------------------------------------- bootstrap
+# --- bootstrap ---
 
 
 def bootstrap_prf(
@@ -282,7 +283,7 @@ def bootstrap_mean(values: Iterable[float], n_resamples: int = 1000, seed: int =
     }
 
 
-# --------------------------------------------------------------------------- results table
+# --- results table ---
 
 
 def append_summary(row: dict, path: str | Path) -> None:

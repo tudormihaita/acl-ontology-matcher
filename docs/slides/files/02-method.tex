@@ -1,0 +1,153 @@
+\begin{frame}{Pipeline}
+    \centering
+    \begin{tikzpicture}[
+        box/.style={draw=structure, rounded corners, fill=structure!8, align=center,
+                    font=\scriptsize, text width=2.0cm, inner sep=3pt, minimum height=1.0cm},
+        outbox/.style={box, fill=structure!25},
+        arr/.style={-Stealth, thick, structure},
+        phase/.style={draw=gray, dashed, rounded corners, inner sep=0.15cm}
+    ]
+        % training row
+        \node[box] (parse) at (0,0)     {OWL $\rightarrow$ names,\\synonyms, hierarchy};
+        \node[box] (mine)  at (2.75,0)  {Mine pairs\\per ontology};
+        \node[box] (batch) at (5.5,0)   {Safe batches\\(no hidden positives)};
+        \node[box] (train) at (8.25,0)  {InfoNCE\\training};
+        % matching row
+        \node[box] (embed) at (0,-2.6)    {Embed every\\name once};
+        \node[box] (score) at (2.75,-2.6) {Class scores:\\max cosine + CSLS};
+        \node[box] (sel)   at (5.5,-2.6)  {Mutual NN +\\$\theta$ (validation)};
+        \node[outbox] (res) at (8.25,-2.6) {Mappings\\OMIM $\leftrightarrow$ ORDO};
+
+        \draw[arr] (parse) -- (mine);
+        \draw[arr] (mine) -- (batch);
+        \draw[arr] (batch) -- (train);
+        \draw[arr] (train.south) -- (8.25,-1.3) -| (embed.north);
+        \draw[arr] (embed) -- (score);
+        \draw[arr] (score) -- (sel);
+        \draw[arr] (sel) -- (res);
+
+        \begin{scope}[on background layer]
+            \node[phase, fit=(parse)(train), label={[font=\tiny, gray]above:Training: pairs mined inside each ontology, no reference mappings}] {};
+            \node[phase, fit=(embed)(res), label={[font=\tiny, gray]below:Matching: inference, nearest-neighbor search in the learned space}] {};
+        \end{scope}
+    \end{tikzpicture}
+
+    \vspace{0.35cm}
+    \footnotesize
+    \raggedright
+    \textbf{Encoder:} \texttt{all-MiniLM-L6-v2}~\cite{wang2020minilm,reimers2019sbert} (22M parameters) $\cdot$ $\tau = 0.05$, batch 128, 1 epoch $\cdot$ \textbf{$\approx$160\,s} per training run on an Apple M4.
+\end{frame}
+
+\begin{frame}{Training Signal: Mined Pairs and InfoNCE}
+    \footnotesize
+    \blue{Supervision comes from each ontology's own names: what it calls the same, and what it keeps apart.}
+
+    \vspace{0.15cm}
+
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \textbf{Pairs (mined per ontology)}
+        \begin{itemize}
+            \item \textbf{\textcolor{green!50!black}{Positive:}} two names of the same class\\ \textit{prune belly syndrome} $\leftrightarrow$ \textit{pbs}
+            \item \textbf{\textcolor{red!70!black}{Hard negative:}} a sibling's name\\ \textit{alzheimer disease 2} vs.\ \textit{alzheimer disease 3}
+            \item \textbf{Filtered:} drop siblings the untrained model finds near-identical (cos $> 0.85$): possible duplicates.
+        \end{itemize}
+
+        \column{0.52\textwidth}
+        \textbf{InfoNCE}~\cite{oord2018infonce}
+        \[
+          \mathcal{L}_i = -\log \frac{e^{\cos(a_i, p_i)/\tau}}{\sum_{c \in C} e^{\cos(a_i, c)/\tau}}
+        \]
+        \vspace{-0.3cm}
+        \begin{itemize}
+            \item $C$ = all positives and hard negatives of the batch.
+            \item Each anchor picks its positive among $\approx$256 candidates.
+        \end{itemize}
+    \end{columns}
+
+    \vspace{0.15cm}
+
+    \begin{alertblock}{\textbf{Every other item in a batch is a negative $\Rightarrow$ no hidden positives}}
+        One row per class $\cdot$ one ontology per batch (a class never meets its true match) $\cdot$ no hard negative from another anchor's class $\cdot$ no repeated text. \textbf{Enforced by unit tests.}
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{From Distances to Alignments}
+    \footnotesize
+    \blue{As in DeepAlignment, distances alone are not alignments: a matching rule decides which pairs are kept.}
+
+    \vspace{0.15cm}
+
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{1. Class score}
+        \begin{itemize}
+            \item Highest cosine over all \textbf{name pairs} of two classes (\textit{max}): a class matches if \emph{any} of its names does.
+        \end{itemize}
+
+        \textbf{2. CSLS}~\cite{conneau2018csls} \textbf{against ``hubs''}
+        \[
+          \mathrm{CSLS}(s,t) = 2\cos(s,t) - r(s) - r(t)
+        \]
+        \vspace{-0.4cm}
+        \begin{itemize}
+            \item $r(x)$ = mean cosine of $x$ to its 10 nearest neighbors on the other side.
+            \item Generic classes close to \emph{everything} (high $r$) are penalized: ``is $t$ \textbf{unusually} close to $s$?''
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \textbf{3. Mutual nearest neighbors}
+        \begin{itemize}
+            \item Keep $(s,t)$ only if $t$ is $s$'s best match \textbf{and} $s$ is $t$'s best match.
+        \end{itemize}
+
+        \textbf{4. Threshold $\theta$}
+        \begin{itemize}
+            \item Keep a pair if its score $\geq \theta$; $\theta$ is chosen on the \textbf{validation} split.
+        \end{itemize}
+
+        \vspace{0.1cm}
+        \begin{block}{\textbf{Example (unit test)}}
+            Two sources both prefer the hub $t_0$ by cosine (0.90, 0.85). After CSLS, the second moves to its true match $t_1$ (cosine 0.84).
+        \end{block}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Data and Evaluation Protocol}
+    \footnotesize
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{Splits} (Bio-ML, OAEI 2024)
+        \begin{itemize}
+            \item \textbf{Validation}: 1,116 mappings. Chooses $\theta$ and every experiment's winner; \textbf{never trained on}.
+            \item \textbf{Test}: 2,605 mappings, each with 100 negative candidates. \textbf{Only reported.}
+        \end{itemize}
+
+        \textbf{Leakage rules}
+        \begin{itemize}
+            \item No reference mapping in training; pairs never cross ontologies.
+            \item No UMLS-trained encoders (e.g.\ SapBERT~\cite{liu2021sapbert}).
+            \item OMIM's \texttt{skos:exactMatch} strings not read (unclear provenance).
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \textbf{Metrics}\\[2pt]
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+            \toprule
+            P / R / \textbf{F1} & global matching: correct among predicted / among gold (\textbf{main metric}) \\
+            Local MRR & rank of gold among its 100 official candidates \\
+            Full R@1 & gold ranked first among \emph{all} 8,838 ORDO classes \\
+            Alignment & mean distance of gold pairs~\cite{wang2020alignuniform} \\
+            \bottomrule
+        \end{tabular}
+
+        \vspace{0.15cm}
+        Final model: 3 seeds (mean $\pm$ std) + bootstrap 95\% CI.
+    \end{columns}
+
+    \vspace{0.2cm}
+    \begin{block}{\textbf{Baselines}}
+        \textbf{Exact string match} (shared name) $\cdot$ the \textbf{same encoder without training}, evaluated with the same matching rule.
+    \end{block}
+\end{frame}

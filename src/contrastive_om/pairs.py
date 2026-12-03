@@ -1,4 +1,4 @@
-"""Training-pair mining (SPEC §4.2). Pairs are mined per ontology, never from mappings.
+"""Training-pair mining. Pairs are mined per ontology, never from mappings.
 
 Each row is ``(anchor, positive, negatives)`` for one class C of one ontology:
 - positives: ``syn`` (two labels of C) and ``lex`` (a label of C and a lexicon variant of it);
@@ -44,7 +44,7 @@ class PairRow:
         return [self.anchor, self.positive, *self.negatives]
 
 
-# --------------------------------------------------------------------------- positives
+# --- positives ---
 
 
 def positive_pairs(
@@ -183,7 +183,7 @@ def encode_labels(
     return dict(zip(labels, vecs))
 
 
-# --------------------------------------------------------------------------- mining
+# --- mining ---
 
 
 def mine_ontology(
@@ -288,7 +288,7 @@ def mine_pairs(
     return rows, stats, list(lexicons.values())
 
 
-# --------------------------------------------------------------------------- I/O
+# --- I/O ---
 
 
 def pairs_path(cfg) -> Path:
